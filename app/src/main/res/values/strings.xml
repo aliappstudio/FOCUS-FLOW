@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">FocusFlow</string>
+    <string name="app_tagline">Plan smarter. Focus deeper. Achieve more.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_planner">Planner</string>
+    <string name="nav_goals">Goals</string>
+    <string name="nav_profile">Profile</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="error_sign_in_cancelled">Sign-in was cancelled. Tap Sign in with Google whenever you are ready.</string>
+    <string name="ai_assistant_name">FocusFlow AI</string>
+    <string name="notification_channel_reminders_name">FocusFlow Reminders</string>
+    <string name="notification_channel_reminders_desc">Task deadlines, events, habits, and goal reminders</string>
+    <string name="notification_channel_focus_name">Focus Timer</string>
+    <string name="notification_channel_focus_desc">Pomodoro focus and break session alerts</string>
+    <string name="support_section_title">Support FocusFlow ❤️</string>
+    <string name="support_friendly_message">Enjoying FocusFlow? Watch a short ad to support our development. Thank you!</string>
+    <string name="support_watch_ad_button">Watch an Ad to Support Us</string>
+    <string name="support_loading_ad">Loading ad…</string>
+    <string name="support_showing_ad">Showing ad…</string>
+    <string name="support_ad_success">Thank you for watching and supporting FocusFlow! ❤️</string>
+    <string name="support_ad_unavailable">No ad available right now. Please try again later.</string>
+    <string name="support_ad_cancelled">Ad closed before finishing. No worries — thank you for using FocusFlow!</string>
+</resources>

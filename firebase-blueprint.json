@@ -1,0 +1,278 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account profile, onboarding state, and productivity preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "tagline": { "type": "string" },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "notificationsEnabled": { "type": "boolean" },
+        "taskRemindersEnabled": { "type": "boolean" },
+        "eventRemindersEnabled": { "type": "boolean" },
+        "habitRemindersEnabled": { "type": "boolean" },
+        "goalRemindersEnabled": { "type": "boolean" },
+        "focusSoundEnabled": { "type": "boolean" },
+        "focusNotificationsEnabled": { "type": "boolean" },
+        "focusMinutes": { "type": "integer" },
+        "shortBreakMinutes": { "type": "integer" },
+        "longBreakMinutes": { "type": "integer" },
+        "sessionsBeforeLongBreak": { "type": "integer" },
+        "weekStartDay": { "type": "string", "enum": ["MONDAY", "SUNDAY"] },
+        "timeZoneId": { "type": "string" },
+        "onboardingCompleted": { "type": "boolean" },
+        "demoDataSeeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "themeMode",
+        "notificationsEnabled",
+        "focusMinutes",
+        "shortBreakMinutes",
+        "longBreakMinutes",
+        "sessionsBeforeLongBreak",
+        "weekStartDay",
+        "timeZoneId",
+        "onboardingCompleted",
+        "demoDataSeeded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FocusTask": {
+      "title": "FocusTask",
+      "description": "A user task with priority, category, scheduling, recurrence, and optional goal/note links.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "dueDateEpochMillis": { "type": "integer" },
+        "scheduledDateKey": { "type": "string" },
+        "scheduledStartMinute": { "type": "integer" },
+        "durationMinutes": { "type": "integer" },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "category": { "type": "string" },
+        "labels": { "type": "array" },
+        "completed": { "type": "boolean" },
+        "completedAtEpochMillis": { "type": "integer" },
+        "recurrence": { "type": "string", "enum": ["NONE", "DAILY", "WEEKLY", "MONTHLY"] },
+        "goalId": { "type": "string" },
+        "linkedNoteId": { "type": "string" },
+        "demo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "description", "durationMinutes", "priority", "category", "labels", "completed", "recurrence", "demo", "createdAt", "updatedAt"]
+    },
+    "Subtask": {
+      "title": "Subtask",
+      "description": "Checklist item belonging to a FocusTask.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "taskId": { "type": "string" },
+        "title": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "taskId", "title", "completed", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "PlannerEvent": {
+      "title": "PlannerEvent",
+      "description": "Scheduled calendar event or daily routine block.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "startMinute": { "type": "integer" },
+        "durationMinutes": { "type": "integer" },
+        "category": { "type": "string" },
+        "colorTag": { "type": "string", "enum": ["PURPLE", "BLUE", "CORAL", "YELLOW", "MINT"] },
+        "routine": { "type": "boolean" },
+        "reminderMinutesBefore": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "description", "dateKey", "startMinute", "durationMinutes", "category", "colorTag", "routine", "createdAt", "updatedAt"]
+    },
+    "FocusNote": {
+      "title": "FocusNote",
+      "description": "Rich-text note with pinning, archiving, tags, and task linking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string" },
+        "tags": { "type": "array" },
+        "pinned": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "linkedTaskId": { "type": "string" },
+        "colorTag": { "type": "string", "enum": ["PURPLE", "BLUE", "CORAL", "YELLOW", "MINT"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content", "category", "tags", "pinned", "archived", "colorTag", "createdAt", "updatedAt"]
+    },
+    "FocusReminder": {
+      "title": "FocusReminder",
+      "description": "Time-based reminder linked to tasks, events, habits, goals, or custom alerts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "note": { "type": "string" },
+        "triggerAtEpochMillis": { "type": "integer" },
+        "sourceType": { "type": "string", "enum": ["CUSTOM", "TASK", "EVENT", "HABIT", "GOAL"] },
+        "sourceId": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "note", "triggerAtEpochMillis", "sourceType", "completed", "createdAt", "updatedAt"]
+    },
+    "FocusSessionRecord": {
+      "title": "FocusSessionRecord",
+      "description": "Completed Pomodoro focus or break session record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "mode": { "type": "string", "enum": ["FOCUS", "SHORT_BREAK", "LONG_BREAK"] },
+        "durationMinutes": { "type": "integer" },
+        "linkedTaskId": { "type": "string" },
+        "linkedTaskTitle": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "completedAtEpochMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "mode", "durationMinutes", "dateKey", "completedAtEpochMillis", "createdAt", "updatedAt"]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "Custom habit with daily, weekly, or custom weekday schedule.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "scheduleType": { "type": "string", "enum": ["DAILY", "WEEKLY", "CUSTOM"] },
+        "customDays": { "type": "array" },
+        "targetPerWeek": { "type": "integer" },
+        "reminderTimeText": { "type": "string" },
+        "colorTag": { "type": "string", "enum": ["PURPLE", "BLUE", "CORAL", "YELLOW", "MINT"] },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "description", "scheduleType", "customDays", "targetPerWeek", "colorTag", "archived", "createdAt", "updatedAt"]
+    },
+    "HabitCompletion": {
+      "title": "HabitCompletion",
+      "description": "Per-day habit completion record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "habitId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "habitId", "dateKey", "createdAt", "updatedAt"]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "Short-term or long-term personal goal with measurable progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "horizon": { "type": "string", "enum": ["SHORT_TERM", "LONG_TERM"] },
+        "category": { "type": "string" },
+        "targetDateEpochMillis": { "type": "integer" },
+        "targetMetricValue": { "type": "number" },
+        "currentMetricValue": { "type": "number" },
+        "metricUnit": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "achievedAtEpochMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "description", "horizon", "category", "targetMetricValue", "currentMetricValue", "metricUnit", "completed", "createdAt", "updatedAt"]
+    },
+    "GoalMilestone": {
+      "title": "GoalMilestone",
+      "description": "Milestone belonging to a Goal.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "goalId": { "type": "string" },
+        "title": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "goalId", "title", "completed", "sortOrder", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and preferences document"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/FocusTask" },
+      "description": "User tasks"
+    },
+    "/users/{userId}/subtasks/{subtaskId}": {
+      "schema": { "$ref": "#/entities/Subtask" },
+      "description": "User task subtasks"
+    },
+    "/users/{userId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/PlannerEvent" },
+      "description": "User planner events and routines"
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/FocusNote" },
+      "description": "User rich-text notes"
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/FocusReminder" },
+      "description": "User reminders"
+    },
+    "/users/{userId}/focus_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSessionRecord" },
+      "description": "Completed Pomodoro sessions"
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "User habits"
+    },
+    "/users/{userId}/habit_completions/{completionId}": {
+      "schema": { "$ref": "#/entities/HabitCompletion" },
+      "description": "Daily habit completion records"
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/Goal" },
+      "description": "User personal goals"
+    },
+    "/users/{userId}/milestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/GoalMilestone" },
+      "description": "Goal milestones"
+    }
+  }
+}

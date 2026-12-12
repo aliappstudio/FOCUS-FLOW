@@ -1,0 +1,6 @@
+{
+  "name": "FocusFlow",
+  "description": "Plan smarter. Focus deeper. Achieve more. Unified productivity app with tasks, planner, notes, Pomodoro timer, habits, goals, analytics, and FocusFlow AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

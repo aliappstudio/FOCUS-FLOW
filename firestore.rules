@@ -1,0 +1,512 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidColorTag(tag) {
+      return tag in ['PURPLE', 'BLUE', 'CORAL', 'YELLOW', 'MINT'];
+    }
+
+    // Validation Helpers
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 160)) &&
+        data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+        data.notificationsEnabled is bool &&
+        (!('taskRemindersEnabled' in data) || data.taskRemindersEnabled is bool) &&
+        (!('eventRemindersEnabled' in data) || data.eventRemindersEnabled is bool) &&
+        (!('habitRemindersEnabled' in data) || data.habitRemindersEnabled is bool) &&
+        (!('goalRemindersEnabled' in data) || data.goalRemindersEnabled is bool) &&
+        (!('focusSoundEnabled' in data) || data.focusSoundEnabled is bool) &&
+        (!('focusNotificationsEnabled' in data) || data.focusNotificationsEnabled is bool) &&
+        data.focusMinutes is int && data.focusMinutes >= 1 && data.focusMinutes <= 180 &&
+        data.shortBreakMinutes is int && data.shortBreakMinutes >= 1 && data.shortBreakMinutes <= 60 &&
+        data.longBreakMinutes is int && data.longBreakMinutes >= 1 && data.longBreakMinutes <= 90 &&
+        data.sessionsBeforeLongBreak is int && data.sessionsBeforeLongBreak >= 1 && data.sessionsBeforeLongBreak <= 10 &&
+        data.weekStartDay in ['MONDAY', 'SUNDAY'] &&
+        data.timeZoneId is string && data.timeZoneId.size() >= 1 && data.timeZoneId.size() <= 80 &&
+        data.onboardingCompleted is bool &&
+        data.demoDataSeeded is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFocusTask(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.description is string && data.description.size() <= 2000 &&
+        (!('dueDateEpochMillis' in data) || data.dueDateEpochMillis is int) &&
+        (!('scheduledDateKey' in data) || (data.scheduledDateKey is string && data.scheduledDateKey.size() <= 20)) &&
+        (!('scheduledStartMinute' in data) || (data.scheduledStartMinute is int && data.scheduledStartMinute >= 0 && data.scheduledStartMinute <= 1439)) &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 1440 &&
+        data.priority in ['LOW', 'MEDIUM', 'HIGH'] &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+        data.labels is list && data.labels.size() <= 10 && (data.labels.size() == 0 || data.labels[0] is string) &&
+        data.completed is bool &&
+        (!('completedAtEpochMillis' in data) || data.completedAtEpochMillis is int) &&
+        data.recurrence in ['NONE', 'DAILY', 'WEEKLY', 'MONTHLY'] &&
+        (!('goalId' in data) || (data.goalId is string && data.goalId.size() <= 128)) &&
+        (!('linkedNoteId' in data) || (data.linkedNoteId is string && data.linkedNoteId.size() <= 128)) &&
+        data.demo is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSubtask(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.taskId is string && data.taskId.size() >= 1 && data.taskId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.completed is bool &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlannerEvent(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.description is string && data.description.size() <= 2000 &&
+        data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 20 &&
+        data.startMinute is int && data.startMinute >= 0 && data.startMinute <= 1439 &&
+        data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 1440 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+        isValidColorTag(data.colorTag) &&
+        data.routine is bool &&
+        (!('reminderMinutesBefore' in data) || (data.reminderMinutesBefore is int && data.reminderMinutesBefore >= 0 && data.reminderMinutesBefore <= 1440)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFocusNote(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.content is string && data.content.size() <= 20000 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+        data.tags is list && data.tags.size() <= 10 && (data.tags.size() == 0 || data.tags[0] is string) &&
+        data.pinned is bool &&
+        data.archived is bool &&
+        (!('linkedTaskId' in data) || (data.linkedTaskId is string && data.linkedTaskId.size() <= 128)) &&
+        isValidColorTag(data.colorTag) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFocusReminder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.note is string && data.note.size() <= 500 &&
+        data.triggerAtEpochMillis is int &&
+        data.sourceType in ['CUSTOM', 'TASK', 'EVENT', 'HABIT', 'GOAL'] &&
+        (!('sourceId' in data) || (data.sourceId is string && data.sourceId.size() <= 128)) &&
+        data.completed is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFocusSessionRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.mode in ['FOCUS', 'SHORT_BREAK', 'LONG_BREAK'] &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 180 &&
+        (!('linkedTaskId' in data) || (data.linkedTaskId is string && data.linkedTaskId.size() <= 128)) &&
+        (!('linkedTaskTitle' in data) || (data.linkedTaskTitle is string && data.linkedTaskTitle.size() <= 200)) &&
+        data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 20 &&
+        data.completedAtEpochMillis is int &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHabit(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.description is string && data.description.size() <= 500 &&
+        data.scheduleType in ['DAILY', 'WEEKLY', 'CUSTOM'] &&
+        data.customDays is list && data.customDays.size() <= 7 && (data.customDays.size() == 0 || data.customDays[0] is int) &&
+        data.targetPerWeek is int && data.targetPerWeek >= 1 && data.targetPerWeek <= 7 &&
+        (!('reminderTimeText' in data) || (data.reminderTimeText is string && data.reminderTimeText.size() <= 20)) &&
+        isValidColorTag(data.colorTag) &&
+        data.archived is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHabitCompletion(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.habitId is string && data.habitId.size() >= 1 && data.habitId.size() <= 128 &&
+        data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 20 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGoal(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.description is string && data.description.size() <= 2000 &&
+        data.horizon in ['SHORT_TERM', 'LONG_TERM'] &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+        (!('targetDateEpochMillis' in data) || data.targetDateEpochMillis is int) &&
+        data.targetMetricValue is number && data.targetMetricValue >= 0 && data.targetMetricValue <= 1000000 &&
+        data.currentMetricValue is number && data.currentMetricValue >= 0 && data.currentMetricValue <= 1000000 &&
+        data.metricUnit is string && data.metricUnit.size() <= 30 &&
+        data.completed is bool &&
+        (!('achievedAtEpochMillis' in data) || data.achievedAtEpochMillis is int) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGoalMilestone(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.goalId is string && data.goalId.size() >= 1 && data.goalId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.completed is bool &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // User Profile & Preferences (PII isolated strictly to owner)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'themeMode', 'notificationsEnabled',
+          'focusMinutes', 'shortBreakMinutes', 'longBreakMinutes', 'sessionsBeforeLongBreak',
+          'weekStartDay', 'timeZoneId', 'onboardingCompleted', 'demoDataSeeded',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'email', 'photoUrl', 'tagline', 'themeMode',
+          'notificationsEnabled', 'taskRemindersEnabled', 'eventRemindersEnabled',
+          'habitRemindersEnabled', 'goalRemindersEnabled', 'focusSoundEnabled',
+          'focusNotificationsEnabled', 'focusMinutes', 'shortBreakMinutes',
+          'longBreakMinutes', 'sessionsBeforeLongBreak', 'weekStartDay', 'timeZoneId',
+          'onboardingCompleted', 'demoDataSeeded', 'createdAt', 'updatedAt'
+        ]);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'photoUrl', 'tagline', 'themeMode',
+          'notificationsEnabled', 'taskRemindersEnabled', 'eventRemindersEnabled',
+          'habitRemindersEnabled', 'goalRemindersEnabled', 'focusSoundEnabled',
+          'focusNotificationsEnabled', 'focusMinutes', 'shortBreakMinutes',
+          'longBreakMinutes', 'sessionsBeforeLongBreak', 'weekStartDay', 'timeZoneId',
+          'onboardingCompleted', 'demoDataSeeded', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Tasks Subcollection
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(taskId) &&
+          isValidFocusTask(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'title', 'description', 'durationMinutes', 'priority',
+            'category', 'labels', 'completed', 'recurrence', 'demo', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'description', 'dueDateEpochMillis', 'scheduledDateKey',
+            'scheduledStartMinute', 'durationMinutes', 'priority', 'category', 'labels',
+            'completed', 'completedAtEpochMillis', 'recurrence', 'goalId', 'linkedNoteId',
+            'demo', 'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(taskId) &&
+          isValidFocusTask(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'dueDateEpochMillis', 'scheduledDateKey',
+            'scheduledStartMinute', 'durationMinutes', 'priority', 'category', 'labels',
+            'completed', 'completedAtEpochMillis', 'recurrence', 'goalId', 'linkedNoteId',
+            'demo', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      // Subtasks Subcollection
+      match /subtasks/{subtaskId} {
+        allow get: if isOwner(userId) && isValidId(subtaskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(subtaskId) &&
+          isValidSubtask(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'taskId', 'title', 'completed', 'sortOrder', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'taskId', 'title', 'completed', 'sortOrder', 'createdAt', 'updatedAt']);
+
+        allow update: if isOwner(userId) &&
+          isValidId(subtaskId) &&
+          isValidSubtask(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().taskId == existing().taskId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'completed', 'sortOrder', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(subtaskId);
+      }
+
+      // Planner Events Subcollection
+      match /events/{eventId} {
+        allow get: if isOwner(userId) && isValidId(eventId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(eventId) &&
+          isValidPlannerEvent(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'title', 'description', 'dateKey', 'startMinute',
+            'durationMinutes', 'category', 'colorTag', 'routine', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'description', 'dateKey', 'startMinute',
+            'durationMinutes', 'category', 'colorTag', 'routine', 'reminderMinutesBefore',
+            'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(eventId) &&
+          isValidPlannerEvent(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'dateKey', 'startMinute',
+            'durationMinutes', 'category', 'colorTag', 'routine', 'reminderMinutesBefore',
+            'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(eventId);
+      }
+
+      // Notes Subcollection
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(noteId) &&
+          isValidFocusNote(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'title', 'content', 'category', 'tags', 'pinned',
+            'archived', 'colorTag', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'content', 'category', 'tags', 'pinned',
+            'archived', 'linkedTaskId', 'colorTag', 'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(noteId) &&
+          isValidFocusNote(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'content', 'category', 'tags', 'pinned',
+            'archived', 'linkedTaskId', 'colorTag', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      // Reminders Subcollection
+      match /reminders/{reminderId} {
+        allow get: if isOwner(userId) && isValidId(reminderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(reminderId) &&
+          isValidFocusReminder(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'title', 'note', 'triggerAtEpochMillis',
+            'sourceType', 'completed', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'note', 'triggerAtEpochMillis',
+            'sourceType', 'sourceId', 'completed', 'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(reminderId) &&
+          isValidFocusReminder(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'note', 'triggerAtEpochMillis', 'sourceType', 'sourceId', 'completed', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(reminderId);
+      }
+
+      // Focus Sessions Subcollection
+      match /focus_sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(sessionId) &&
+          isValidFocusSessionRecord(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'mode', 'durationMinutes', 'dateKey',
+            'completedAtEpochMillis', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'mode', 'durationMinutes', 'linkedTaskId', 'linkedTaskTitle',
+            'dateKey', 'completedAtEpochMillis', 'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(sessionId) &&
+          isValidFocusSessionRecord(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'mode', 'durationMinutes', 'linkedTaskId', 'linkedTaskTitle',
+            'dateKey', 'completedAtEpochMillis', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      // Habits Subcollection
+      match /habits/{habitId} {
+        allow get: if isOwner(userId) && isValidId(habitId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(habitId) &&
+          isValidHabit(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'title', 'description', 'scheduleType', 'customDays',
+            'targetPerWeek', 'colorTag', 'archived', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'description', 'scheduleType', 'customDays',
+            'targetPerWeek', 'reminderTimeText', 'colorTag', 'archived', 'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(habitId) &&
+          isValidHabit(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'scheduleType', 'customDays',
+            'targetPerWeek', 'reminderTimeText', 'colorTag', 'archived', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(habitId);
+      }
+
+      // Habit Completions Subcollection
+      match /habit_completions/{completionId} {
+        allow get: if isOwner(userId) && isValidId(completionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(completionId) &&
+          isValidHabitCompletion(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'habitId', 'dateKey', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'habitId', 'dateKey', 'createdAt', 'updatedAt']);
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(completionId);
+      }
+
+      // Goals Subcollection
+      match /goals/{goalId} {
+        allow get: if isOwner(userId) && isValidId(goalId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(goalId) &&
+          isValidGoal(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'title', 'description', 'horizon', 'category',
+            'targetMetricValue', 'currentMetricValue', 'metricUnit', 'completed',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'description', 'horizon', 'category',
+            'targetDateEpochMillis', 'targetMetricValue', 'currentMetricValue',
+            'metricUnit', 'completed', 'achievedAtEpochMillis', 'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(goalId) &&
+          isValidGoal(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'horizon', 'category',
+            'targetDateEpochMillis', 'targetMetricValue', 'currentMetricValue',
+            'metricUnit', 'completed', 'achievedAtEpochMillis', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(goalId);
+      }
+
+      // Goal Milestones Subcollection
+      match /milestones/{milestoneId} {
+        allow get: if isOwner(userId) && isValidId(milestoneId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(milestoneId) &&
+          isValidGoalMilestone(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'goalId', 'title', 'completed', 'sortOrder', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'goalId', 'title', 'completed', 'sortOrder', 'createdAt', 'updatedAt']);
+
+        allow update: if isOwner(userId) &&
+          isValidId(milestoneId) &&
+          isValidGoalMilestone(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().goalId == existing().goalId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'completed', 'sortOrder', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(milestoneId);
+      }
+    }
+  }
+}
